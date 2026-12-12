@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+
+qa/reports/
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+.wrangler/

@@ -1,0 +1,41 @@
+{
+  "name": "viewmeter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:web",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:web": "vite build apps/web",
+    "dev": "vite apps/web",
+    "bench": "vitest run bench",
+    "preview:web": "vite preview apps/web --host 127.0.0.1 --port 4175 --strictPort",
+    "audit:web": "npm run build:web && node qa/lighthouse.mjs",
+    "test:mobile": "npm run build:web && playwright test -c qa/playwright.config.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.185.4",
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^13.8.0",
+    "three": "^0.185.1",
+    "typescript": "^5.7.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "license": "MIT",
+  "description": "Estimate distances and heights in your browser using maps and 360° imagery.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/markillestoth/viewmeter.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

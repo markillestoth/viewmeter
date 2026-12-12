@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>ViewMeter · Measure places</title>
+    <meta
+      name="description"
+      content="Estimate distances, building widths and heights with open maps and 360° street photos in your browser."
+    />
+    <meta property="og:title" content="ViewMeter · Measure places" />
+    <meta
+      property="og:description"
+      content="Open an interactive map, check a measurement or make your own. No account needed."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="referrer" content="strict-origin" />
+    <meta name="theme-color" content="#121b22" />
+    <script>
+      try {
+        if (localStorage.getItem('viewmeter-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').content = '#ffffff';
+        }
+      } catch {}
+    </script>
+    <style>
+      html {
+        background: #121b22;
+      }
+      html[data-theme='light'] {
+        background: #edece5;
+      }
+    </style>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./192.png" />
+  </head>
+  <body>
+    <header id="header"></header>
+    <main>
+      <section id="map" aria-label="Measurement map">
+        <svg id="overlay" aria-hidden="true"></svg>
+        <div id="layers"></div>
+      </section>
+      <section id="street" aria-label="Street panorama">
+        <div id="viewer"></div>
+        <div id="controls"></div>
+      </section>
+    </main>
+    <div id="dock"></div>
+    <dialog></dialog>
+    <div id="toast" role="status"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

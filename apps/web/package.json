@@ -1,0 +1,19 @@
+{
+  "name": "@viewmeter/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@photo-sphere-viewer/core": "^5.15.0",
+    "@photo-sphere-viewer/equirectangular-tiles-adapter": "^5.15.0",
+    "@photo-sphere-viewer/gyroscope-plugin": "^5.15.0",
+    "@photo-sphere-viewer/markers-plugin": "^5.15.0",
+    "idb-keyval": "^6.3.0",
+    "lit-html": "^3.3.3",
+    "lucide": "^1.91.0",
+    "maplibre-gl": "^5.24.1",
+    "zod": "^4.6.7",
+    "@viewmeter/core": "0.1.0",
+    "@viewmeter/providers": "0.1.0"
+  }
+}

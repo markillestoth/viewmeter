@@ -1,0 +1,12 @@
+{
+  "name": "@viewmeter/providers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "@viewmeter/core": "0.1.0"
+  }
+}
