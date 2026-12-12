@@ -1,3 +1,4 @@
+import { markdownLink } from './share';
 import { startAnalytics, track, officialSite } from './analytics';
 import { geocoder } from './geocode';
 import { html, render, svg, nothing } from 'lit-html';
@@ -1160,10 +1161,7 @@ async function share() {
   }
   const path = s.paths.length === 1 && !s.points.length ? s.paths[0] : undefined;
   const estimate = path?.length === 2 ? ruler(path[0], path[1], s.accuracy) : undefined;
-  const title = estimate
-    ? `Estimated distance · ${fmt(estimate.length)} ± ${fmt(estimate.sigma)}`
-    : 'Explore this measurement';
-  const markdown = `[${title} on ViewMeter](<${link}>)`;
+  const markdown = markdownLink(link, estimate);
   async function copy(markup: boolean) {
     const text = markup ? markdown : link;
     try {
@@ -1238,6 +1236,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 header();
+matchMedia('(max-width: 699px)').addEventListener('change', header);
 startAnalytics();
 ui();
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
