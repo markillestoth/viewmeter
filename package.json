@@ -15,12 +15,12 @@
     "test:mobile": "npm run build:web && playwright test -c qa/playwright.config.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.8",
-    "@types/three": "^0.185.4",
+    "@types/three": "^0.187.0",
     "chrome-launcher": "^1.2.3",
     "lighthouse": "^13.8.0",
-    "three": "^0.185.1",
+    "three": "^0.187.0",
     "typescript": "^5.7.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
