@@ -6,7 +6,7 @@
     <title>ViewMeter · Measure places</title>
     <meta
       name="description"
-      content="Estimate distances, building widths and heights with open maps and 360° street photos in your browser."
+      content="ViewMeter is a free, open-source tool for estimating distances, building widths and heights from maps and 360° street photos."
     />
     <meta property="og:title" content="ViewMeter · Measure places" />
     <meta
@@ -14,6 +14,7 @@
       content="Open an interactive map, check a measurement or make your own. No account needed."
     />
     <meta property="og:type" content="website" />
+    <link rel="canonical" href="https://viewmeter.org/" />
     <meta name="referrer" content="strict-origin" />
     <meta name="theme-color" content="#121b22" />
     <script>
@@ -37,7 +38,9 @@
     <link rel="apple-touch-icon" href="./192.png" />
   </head>
   <body>
-    <header id="header"></header>
+    <header id="header">
+      <noscript><a href="./examples/">ViewMeter · Open-source measurement examples</a></noscript>
+    </header>
     <main>
       <section id="map" aria-label="Measurement map">
         <svg id="overlay" aria-hidden="true"></svg>

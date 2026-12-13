@@ -63,15 +63,31 @@ type Image = {
 };
 const api = 'https://api.panoramax.xyz/api/search?',
   graph = 'https://graph.mapillary.com/';
+// Share backoff across requests for a single API, including new provider instances.
+const resumeAt = new Map<string, number>();
+export class ImageryLimit extends Error {
+  constructor() {
+    super('Imagery requests paused. Try another source or use the map ruler.');
+  }
+}
 async function json<T>(url: string): Promise<T> {
+  const host = new URL(url).host;
+  if (Date.now() < (resumeAt.get(host) ?? 0)) throw new ImageryLimit();
   const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (r.status === 429) {
+    const retry = r.headers.get('Retry-After');
+    const ms =
+      retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry ?? '') - Date.now();
+    resumeAt.set(host, Date.now() + Math.max(1000, Number.isFinite(ms) ? ms : 60000));
+    throw new ImageryLimit();
+  }
   if (!r.ok)
     throw Error(
-      r.status === 429
-        ? 'Request limit reached. Try again later.'
-        : r.status === 401 || r.status === 403
+      r.status === 401 || r.status === 403
+        ? host === 'graph.mapillary.com'
           ? 'Check your Mapillary token.'
-          : 'Imagery service unavailable.',
+          : 'Panoramax access unavailable.'
+        : 'Imagery service unavailable.',
     );
   return r.json();
 }

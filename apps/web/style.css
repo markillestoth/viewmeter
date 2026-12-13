@@ -882,3 +882,125 @@ nav button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+.device-fix.maplibregl-marker {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #1972ef;
+  border: 3px solid white;
+  box-shadow:
+    0 2px 6px #0008,
+    0 0 0 7px #399cff40;
+  pointer-events: none;
+  z-index: 2;
+}
+.device-fix::before {
+  position: absolute;
+  content: '';
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--diameter);
+  height: var(--diameter);
+  border: 1px solid #449dffb0;
+  border-radius: 50%;
+  background: #4299ff23;
+  z-index: -1;
+}
+a.brand,
+.source-links a,
+.project-links a {
+  color: var(--text);
+  text-decoration: none;
+}
+.source-links,
+.project-links,
+.github-star {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.source-links,
+.project-links {
+  font-size: 13px;
+  font-weight: 600;
+}
+.source-links a:first-child {
+  color: var(--muted);
+}
+.source-links a:hover,
+.project-links a:hover {
+  color: var(--accent);
+}
+.source-links .github-star {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  min-height: 40px;
+  padding: 0 12px;
+  gap: 6px;
+}
+.source-links .github-star:hover {
+  background: var(--hover);
+}
+header .source-links {
+  margin-left: 8px;
+  white-space: nowrap;
+}
+header .source-links a:first-child span {
+  display: none;
+}
+dialog .source-links {
+  margin-top: 14px;
+  border-top: var(--edge);
+  padding-top: 16px;
+  justify-content: space-between;
+}
+.project-links {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+header form {
+  min-width: 0;
+}
+@media (max-width: 1080px) {
+  header .source-links a:first-child {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  header .source-links {
+    display: none;
+  }
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  white-space: nowrap;
+}
+.examples-link {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.examples-link:hover {
+  color: var(--accent);
+}
+@media (max-width: 1170px) {
+  .examples-link {
+    display: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  header .github-star .where {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .github-star .where {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 // Only the official site loads the hosted tracker. Never pass app state to it.
 type EventName =
   | 'first-measurement'
+  | 'github-star-click'
   | 'copy-link'
   | 'copy-markdown'
   | 'native-share'

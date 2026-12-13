@@ -1,9 +1,11 @@
+import { deviceLocation } from './location';
 import { markdownLink } from './share';
 import { startAnalytics, track, officialSite } from './analytics';
 import { geocoder } from './geocode';
 import { html, render, svg, nothing } from 'lit-html';
 import {
   createElement,
+  Star,
   Ruler,
   Building2,
   ScanEye,
@@ -37,17 +39,10 @@ import {
 import { Point } from 'maplibre-gl';
 import { darkMode, refreshPalette, createMap, aerial, aerialSource, pick, rings } from './map';
 import { cache, encode, decode, recent, remember, type Saved } from './storage';
-import {
-  solve,
-  distance,
-  register,
-  ruler,
-  corrected,
-  type Location,
-} from '@viewmeter/core/survey';
+import { solve, distance, register, ruler, corrected, type Location } from '@viewmeter/core/survey';
 import { enuToLatLng, DEG_TO_RAD as rad } from '@viewmeter/core/geo';
 import type { RayObservation } from '@viewmeter/core/rays';
-import { provider, type Ref } from '@viewmeter/providers/imagery';
+import { provider, ImageryLimit, type Ref } from '@viewmeter/providers/imagery';
 import type { Street } from './street';
 import './style.css';
 
@@ -123,6 +118,13 @@ let s = fresh(),
   revision = 0;
 const historyStack: Saved[] = [];
 const map = createMap(start, s.zoom);
+const device = deviceLocation(map, notify, () => {
+  if (device.visible) {
+    sheet = false;
+    full = false;
+  }
+  ui();
+});
 const modes = { Ruler, Building: Building2, Point: MapPin, Height: ArrowUpFromLine, Anchor };
 type Mode = keyof typeof modes;
 let mode: Mode = 'Ruler',
@@ -312,8 +314,10 @@ async function updateCoverage() {
     if (rev !== query) return;
     dots = refs;
     coverageHint = refs.length ? '' : 'No Panoramax views nearby';
-  } catch {
-    if (rev === query) coverageHint = 'Panoramax unavailable';
+  } catch (e) {
+    if (rev === query)
+      coverageHint =
+        e instanceof ImageryLimit ? 'Panoramax paused · try Ruler' : 'Panoramax unavailable';
   }
   ui();
 }
@@ -498,10 +502,21 @@ map.on('moveend', () => {
   if (coverage) void updateCoverage();
   ui();
 });
+let mapUnavailable = false;
 map.on('error', (event) => {
   const e = event as { sourceId?: string };
-  if (e.sourceId === 'mly') notify('Mapillary unavailable. Check your token or try again later.');
-  else if (e.sourceId === 'us' || e.sourceId === 'nl')
+  if (e.sourceId === 'osm' && navigator.onLine) {
+    if (!mapUnavailable)
+      notify('Map tiles unavailable. Try again later or use aerial imagery where available.');
+    mapUnavailable = true;
+  } else if (e.sourceId === 'mly') {
+    if ((event.error as { status?: number })?.status === 429 && map.getLayer('mly')) {
+      map.removeLayer('mly');
+      map.removeSource('mly');
+      notify('Mapillary paused. Panoramax is still available. Reload later to retry.');
+      ui();
+    } else notify('Mapillary unavailable. Check your token or try again later.');
+  } else if (e.sourceId === 'us' || e.sourceId === 'nl')
     notify('Aerial tile unavailable. The street map is still usable.');
   else if (!navigator.onLine) notify('Offline · maps and photos require a connection.');
 });
@@ -573,6 +588,8 @@ function hint() {
   if (mode === 'Ruler') return first ? 'Choose the end point' : 'Choose two points on the map';
   if (mode === 'Building') return 'Select a building to measure its edges';
   if (mode === 'Anchor' && focus !== undefined) return 'Match point ' + (focus + 1) + ' on the map';
+  if (coverage && !street && !map.getLayer('mly') && /paused|unavailable/.test(coverageHint))
+    return 'Street photos unavailable. Try Ruler.';
   if (!street)
     return map.getZoom() < 15
       ? 'Zoom in to find 360° photos'
@@ -756,6 +773,7 @@ async function search(q: string) {
                   const input = document.querySelector('input')!;
                   input.value = p.name || q;
                   input.blur();
+                  device.clear();
                   void search('');
                   closeStreet();
                   coverage = false;
@@ -784,9 +802,43 @@ async function search(q: string) {
   }
 }
 let debounce = 0;
+const github = 'https://github.com/markillestoth/viewmeter';
+function starLink() {
+  const stars = Number(import.meta.env.VITE_STAR_COUNT);
+  return html`<a
+    class="github-star"
+    href=${github}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Star ViewMeter on GitHub"
+    title="Star ViewMeter on GitHub"
+    @click=${() => track('github-star-click')}
+  >
+    ${icon(Star, 16)}<span
+      >Star<span class="where"> on GitHub</span
+      >${stars >= 50 ? ' ' + stars.toLocaleString('en-US') : ''}</span
+    >
+  </a>`;
+}
+const openSource = () =>
+  html`<div class="source-links">
+    <a href=${github + '/blob/main/LICENSE'} target="_blank" rel="noopener noreferrer"
+      >Open source <span>· MIT</span></a
+    >${starLink()}
+  </div>`;
 function header() {
   render(
-    html`<div class="brand"><img src="./icon.svg" alt="" />ViewMeter</div>
+    html`<div class="identity">
+        <a
+          class="brand"
+          href="./examples/"
+          title="Explore example measurements"
+          aria-label="ViewMeter examples"
+          target="_blank"
+          rel="noopener"
+          ><img src="./icon.svg" alt="" />ViewMeter</a
+        ><a class="examples-link" href="./examples/" target="_blank" rel="noopener">Examples ↗</a>
+      </div>
       <form
         @submit=${(e: SubmitEvent) => {
           e.preventDefault();
@@ -810,6 +862,7 @@ function header() {
       </form>
       <div class="actions">
         ${btn('Recent sessions', History, showRecent)}${btn('Help', CircleHelp, help)}${btn('Settings', Settings2, settings)}
+        ${openSource()}
         <button class="primary" aria-label="Share" @click=${share}>
           ${icon(Share2)}<span>Share</span>
         </button>
@@ -863,16 +916,11 @@ function ui() {
           coverage,
         )}
       </div>
-      ${coverage ? html`<div class="legend">${token() ? html`<span class="mly">Mapillary</span>` : nothing} <span>Panoramax</span><small>${coverageHint}</small></div>` : nothing}
+      ${coverage ? html`<div class="legend">${map.getLayer('mly') ? html`<span class="mly">Mapillary</span>` : nothing} <span>Panoramax</span><small>${coverageHint}</small></div>` : nothing}
       ${satellite ? html`<small class="credit">${aerialSource(map) === 'us' ? 'USDA / USGS NAIP' : 'PDOK Luchtfoto'}</small>` : nothing}
       <div class="zoom">
         ${btn('Zoom in', Plus, () => map.zoomIn())}${btn('Zoom out', Minus, () => map.zoomOut())}
-        ${btn('My location', LocateFixed, () =>
-          navigator.geolocation.getCurrentPosition(
-            (p) => map.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 18 }),
-            () => notify('Location unavailable. Try searching for an address.'),
-          ),
-        )}
+        ${btn('My location', LocateFixed, device.locate, '', device.visible, device.busy)}
       </div>`,
     el('layers'),
   );
@@ -1103,13 +1151,31 @@ function settings() {
         </details>
         <button class="primary">Save settings</button>
       </form>
-      <button @click=${help}>How to measure</button>`,
+      <div class="project-links">
+        <button @click=${help}>How to measure</button>
+        <a href="./examples/" target="_blank" rel="noopener">Try examples ↗</a>
+      </div>
+      ${
+        device.visible
+          ? html`<button
+              @click=${() => {
+                device.clear();
+                ui();
+                dialog.close();
+              }}
+            >
+              Remove location marker
+            </button>`
+          : nothing
+      }
+      ${openSource()}`,
   );
 }
 function help() {
   modal(
     'How to measure',
-    html`<p>
+    html`<a href="./examples/" target="_blank" rel="noopener">Explore landmark measurements ↗</a>
+      <p>
         <b>Ruler</b> · Choose two ends of a wall. Snap finds mapped corners and edges within 12
         pixels. Select Building for every edge.
       </p>
@@ -1138,7 +1204,7 @@ function help() {
         session and are readable by anyone you share them with. Keep image credits and follow the
         listed licence when sharing.
       </p>
-      ${officialSite(location.origin) ? html`<p>Umami counts visits, measurement and sharing actions, and time this tab is visible. Analytics exclude searches, locations and shared URLs. Enable Do Not Track or Global Privacy Control to opt out.</p>` : nothing}
+      ${officialSite(location.origin) ? html`<p>Umami counts visits, GitHub star link clicks, measurement and sharing actions, and time this tab is visible. Analytics exclude searches, locations and shared URLs. Enable Do Not Track or Global Privacy Control to opt out.</p>` : nothing}
       <p>
         <a
           href="https://github.com/markillestoth/viewmeter"
@@ -1182,7 +1248,7 @@ async function share() {
   }
   modal(
     'Share this view',
-    html`<p>The link includes locations and measurements. Anyone with it can open a copy.</p>
+    html`<p>The link includes the map center and measurements. Anyone with it can open a copy.</p>
       ${btn('Copy link', Copy, () => copy(false), 'Copy link')}
       ${btn('Copy Markdown', Copy, () => copy(true), 'Copy Markdown')}
       ${
@@ -1235,6 +1301,7 @@ document.addEventListener('keydown', (e) => {
     undo();
   }
 });
+el('header').replaceChildren();
 header();
 matchMedia('(max-width: 699px)').addEventListener('change', header);
 startAnalytics();

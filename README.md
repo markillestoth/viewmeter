@@ -27,6 +27,12 @@ Open the URL printed by Vite. The map and Panoramax work without a key.
 3. **Check the estimate.** Use **Anchor** to locate the base on the map or **Add view** to identify the same point from another angle.
 4. **Share your work.** Copy an interactive link, paste a Markdown link into a project note, or save a PNG with source credits. Anyone with a link can read the saved locations and measurements.
 
+### Explore a landmark
+
+Open **Settings → Try examples** or visit `/examples/`. Explore San Francisco City Hall, the Empire State Building and the Royal Palace in Amsterdam. Each interactive map uses the same two public footprint coordinates as its [benchmark](bench/widths.json). **Open in ViewMeter** loads an editable measurement.
+
+**My location** shows a one-time blue marker with an accuracy radius. Remove it in Settings. Shared links include the map center, so pan away from private locations before copying a link.
+
 ### Accuracy
 
 The map ruler uses geographic coordinates. Footprints may be simplified or clipped at tile boundaries. Aerial imagery covers parts of the US and the Netherlands. Roof overhang and parallax can shift the apparent edge.
@@ -44,7 +50,7 @@ npm run build
 npm run preview:web
 ```
 
-Serve only **apps/web/dist** over HTTPS. For Cloudflare Pages select the repository root, production branch `main`, build command `npm run build`, output directory `apps/web/dist` and Node 24. No Functions, database or VM are required. Install from the browser menu for a standalone window. The app shell is cached offline. New tiles, searches and photos require network access.
+Serve only **apps/web/dist** over HTTPS. For Cloudflare Pages select the repository root, production branch `main`, build command `npm run build`, output directory `apps/web/dist` and Node 24. No Functions, database or VM are required. Install from the browser menu for a standalone window. The app shell is cached offline. New tiles, searches and photos require network access. See the [Cloudflare Pages launch checklist](docs/hosting.md).
 
 ## Contribute
 
