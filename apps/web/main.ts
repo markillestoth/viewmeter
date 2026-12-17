@@ -1,3 +1,4 @@
+import { PanoramaAvailability, PreviewUnavailable } from './panoramax';
 import { deviceLocation } from './location';
 import { markdownLink } from './share';
 import { startAnalytics, track, officialSite } from './analytics';
@@ -145,6 +146,13 @@ let street: Street | undefined,
   query = 0,
   coverageHint = '';
 const token = () => localStorage.getItem('mly') || import.meta.env.VITE_MAPILLARY_TOKEN || '';
+const availability = new PanoramaAvailability();
+let retryPhoto: string | undefined;
+let retryTimer = 0;
+function clearFailure() {
+  clearTimeout(retryTimer);
+  retryPhoto = undefined;
+}
 const source = (id: string) => provider(id.startsWith('mly') ? 'mly' : 'pnx', token(), cache);
 function snapshot() {
   s.center = map.getCenter();
@@ -204,6 +212,10 @@ function select(m: Mode) {
     full = false;
   }
   if (m === 'Ruler' || m === 'Building') {
+    if (loading && !street) {
+      opening++;
+      loading = false;
+    }
     full = false;
     coverage = false;
     void updateCoverage();
@@ -214,6 +226,7 @@ function select(m: Mode) {
   ui();
 }
 function closeStreet() {
+  clearFailure();
   opening++;
   loading = false;
   street?.close();
@@ -238,6 +251,10 @@ async function openStreet(id: string) {
       import('./street'),
     ]);
     if (seq !== opening) return;
+    // Download before closing a working view, changing the survey origin or adding a camera.
+    const preview = id.startsWith('pnx:') ? await availability.preview(photo) : undefined;
+    if (seq !== opening) return;
+    clearFailure();
     if (!Object.keys(s.cameras).length) {
       s.origin = { lat: photo.lat, lng: photo.lng };
       photo.camera.enu.e = photo.camera.enu.n = 0;
@@ -270,7 +287,12 @@ async function openStreet(id: string) {
     map.resize();
     map.easeTo({ center: photo, zoom: Math.max(map.getZoom(), 17.4), duration: 320 });
     ui();
-    await street.start();
+    const url = preview && URL.createObjectURL(preview);
+    try {
+      await street.start(url);
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+    }
     if (seq !== opening) return;
     loading = false;
     changed();
@@ -283,6 +305,20 @@ async function openStreet(id: string) {
     }
   } catch (e) {
     if (seq !== opening) return;
+    if (e instanceof PreviewUnavailable) {
+      loading = false;
+      clearFailure();
+      retryPhoto = id;
+      if (coverage && mode === 'Ruler') mode = 'Point';
+      retryTimer = window.setTimeout(() => {
+        clearFailure();
+        ui();
+      }, 60000);
+      void cache.write(id, null).catch(() => {});
+      ui();
+      notify(e.message);
+      return;
+    }
     if (!street || street.photo.id === id) {
       await cache.write(id, null).catch(() => {});
       if (seq !== opening) return;
@@ -300,6 +336,10 @@ async function openStreet(id: string) {
 async function updateCoverage() {
   const rev = ++query;
   const show = coverage && map.getZoom() >= 15;
+  if (!coverage) {
+    clearFailure();
+    availability.reset();
+  }
   if (map.getLayer('mly')) map.setLayoutProperty('mly', 'visibility', show ? 'visible' : 'none');
   dots = [];
   coverageHint = show ? 'Finding views…' : 'Zoom in to see views';
@@ -313,6 +353,7 @@ async function updateCoverage() {
     const refs = await source('pnx').nearest(center, radius);
     if (rev !== query) return;
     dots = refs;
+    if (retryPhoto && !street && refs.length && refs.every(availability.available)) clearFailure();
     coverageHint = refs.length ? '' : 'No Panoramax views nearby';
   } catch (e) {
     if (rev === query)
@@ -409,6 +450,7 @@ map.on('click', (e) => {
     mode !== 'Building'
   ) {
     const blue = dots
+      .filter(availability.available)
       .filter((r) => map.project(r).dist(p) < 10)
       .sort((a, b) => map.project(a).dist(p) - map.project(b).dist(p))[0];
     const green =
@@ -557,7 +599,7 @@ function draw() {
   const tip = (v: number) => cp!.add(new Point(Math.sin(v) * 72, -Math.cos(v) * 72));
   render(
     svg`
- ${coverage ? dots.map((r) => dot(proj(r), '#1568e5', 4)) : nothing}
+ ${coverage ? dots.filter(availability.available).map((r) => dot(proj(r), '#1568e5', 4)) : nothing}
  ${s.paths.map((path) => {
    const lens = path.slice(1).map((b, i) => distance(path[i], b)),
      longest = lens.indexOf(Math.max(...lens));
@@ -585,6 +627,16 @@ function draw() {
 }
 function hint() {
   if (loading) return 'Opening panorama…';
+  if (
+    coverage &&
+    !street &&
+    map.getZoom() >= 15 &&
+    (retryPhoto || dots.length) &&
+    !dots.some(availability.available)
+  )
+    return map.getLayer('mly')
+      ? 'Select a green Mapillary dot'
+      : 'Try Ruler or move to another area';
   if (mode === 'Ruler') return first ? 'Choose the end point' : 'Choose two points on the map';
   if (mode === 'Building') return 'Select a building to measure its edges';
   if (mode === 'Anchor' && focus !== undefined) return 'Match point ' + (focus + 1) + ' on the map';
@@ -916,7 +968,32 @@ function ui() {
           coverage,
         )}
       </div>
-      ${coverage ? html`<div class="legend">${map.getLayer('mly') ? html`<span class="mly">Mapillary</span>` : nothing} <span>Panoramax</span><small>${coverageHint}</small></div>` : nothing}
+      ${
+        coverage
+          ? html`<div class="legend">
+              ${map.getLayer('mly') ? html`<span class="mly">Mapillary</span>` : nothing}
+              <span>Panoramax</span
+              ><small
+                >${retryPhoto || dots.some((r) => !availability.available(r)) ? 'Some photos are unavailable' : coverageHint}</small
+              >
+              ${
+                retryPhoto && !loading
+                  ? html`<button
+                      class="retry-photo"
+                      @click=${() => {
+                        const id = retryPhoto!;
+                        availability.reset();
+                        clearFailure();
+                        void openStreet(id);
+                      }}
+                    >
+                      Retry photo
+                    </button>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
       ${satellite ? html`<small class="credit">${aerialSource(map) === 'us' ? 'USDA / USGS NAIP' : 'PDOK Luchtfoto'}</small>` : nothing}
       <div class="zoom">
         ${btn('Zoom in', Plus, () => map.zoomIn())}${btn('Zoom out', Minus, () => map.zoomOut())}
@@ -972,10 +1049,11 @@ function ui() {
     el('dock'),
   );
   const photo = street?.photo;
+  const candidates = nearby.filter(availability.available);
   const next =
-    nearby.find((r) => photo && !s.cameras[r.id] && distance(photo, r) > 4) ??
-    nearby.find((r) => !s.cameras[r.id]) ??
-    nearby[0];
+    candidates.find((r) => photo && !s.cameras[r.id] && distance(photo, r) > 4) ??
+    candidates.find((r) => !s.cameras[r.id]) ??
+    candidates[0];
   render(
     street && photo
       ? html`<div class="viewbar">
@@ -986,7 +1064,7 @@ function ui() {
               ui();
             })}
             ${btn('Gyroscope', Compass, () => street!.gyro().catch(() => notify('Motion controls unavailable.')))}
-            ${next || photo.adjacent.length ? btn('Next panorama', ArrowRight, () => openStreet(next?.id ?? photo.adjacent[0]), 'Next') : nothing}
+            ${next || (!retryPhoto && photo.adjacent.length) ? btn('Next panorama', ArrowRight, () => openStreet(next?.id ?? photo.adjacent[0]), 'Next') : nothing}
             ${s.points.filter((p) => p.anchor && p.rays.some((r) => r.imageId === s.active)).length >= 2 ? html`<button @click=${fit}>Register</button>` : nothing}
           </div>
           <div class="aim">+</div>

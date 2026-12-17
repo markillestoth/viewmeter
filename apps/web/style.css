@@ -1004,3 +1004,10 @@ header form {
     display: none;
   }
 }
+.legend .retry-photo {
+  padding: 0 10px;
+  margin-top: 6px;
+  min-height: 34px;
+  color: var(--accent);
+  background: var(--mint);
+}

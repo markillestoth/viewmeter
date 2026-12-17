@@ -58,11 +58,14 @@ export class Street {
       if (touch && this.ready) this.loupe();
     });
   }
-  async start() {
+  async start(preloaded?: string) {
     const { tiles, preview, full } = this.photo;
-    await this.viewer.setPanorama(tiles ? { ...tiles, baseUrl: preview } : preview, {
-      transition: false,
-    });
+    await this.viewer.setPanorama(
+      tiles ? { ...tiles, baseUrl: preloaded ?? preview } : (preloaded ?? preview),
+      {
+        transition: false,
+      },
+    );
     if (this.closed) return;
     this.ready = true;
     if (

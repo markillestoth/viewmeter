@@ -5,6 +5,7 @@ import { distance, rotation, type Camera } from '@viewmeter/core/survey';
 export interface Ref extends LatLng {
   id: string;
   sequence: string;
+  imageHost?: string;
 }
 export interface Photo extends Ref {
   camera: Camera;
@@ -103,10 +104,16 @@ function ref(f: Item | Image): Ref {
     lat,
     id: (pnx ? 'pnx:' : 'mly:') + f.id,
     sequence: pnx ? f.collection : f.sequence,
+    ...(pnx ? { imageHost: new URL(f.assets.sd.href).host } : {}),
   };
 }
 function sphere(f: Item) {
-  return f.properties['pers:interior_orientation']?.field_of_view === 360;
+  return (
+    f.properties['pers:interior_orientation']?.field_of_view === 360 &&
+    URL.canParse(f.assets?.sd?.href) &&
+    f.assets.sd.href.startsWith('https://') &&
+    f.assets.hd?.href?.startsWith('https://')
+  );
 }
 export function provider(kind: 'pnx' | 'mly', token: string, cache: Cache) {
   const key = encodeURIComponent(token);
@@ -116,9 +123,11 @@ export function provider(kind: 'pnx' | 'mly', token: string, cache: Cache) {
     const bbox = [center.lng - dx, center.lat - dy, center.lng + dx, center.lat + dy].join(',');
     const items =
       kind === 'pnx'
-        ? (await json<{ features: Item[] }>(api + 'bbox=' + bbox + '&limit=500')).features.filter(
-            sphere,
-          )
+        ? (
+            await json<{ features: Item[] }>(
+              api + 'bbox=' + bbox + '&filter=field_of_view%3D360&limit=500',
+            )
+          ).features.filter(sphere)
         : (
             await json<{ data: Image[] }>(
               graph +
