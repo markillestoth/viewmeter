@@ -1067,3 +1067,7 @@ body:not(.measured) header button.primary { color:var(--text); background:var(--
   border: 1px solid var(--line);
   border-radius: 10px;
 }
+.theme-switch select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

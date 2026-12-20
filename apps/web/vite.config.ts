@@ -52,9 +52,34 @@ export default defineConfig(async (): Promise<UserConfig> => ({
           fileName: 'sw.js',
           source: `
 const prefix='viewmeter-'+self.registration.scope, name=prefix+'-${rev}';
-self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(${JSON.stringify(assets)})));
+self.oninstall = event => event.waitUntil((async () => {
+  const cache = await caches.open(name);
+  const paths = ${JSON.stringify(assets)};
+  await cache.addAll(paths.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})));
+  for (const path of paths.filter(path => /[.](css|js)$/.test(path))) {
+    const response = await cache.match(path);
+    const type = response?.headers.get('content-type') || '';
+    if (path.endsWith('.css') ? !type.includes('text/css') : !type.includes('javascript')) {
+      await caches.delete(name);
+      throw new Error('Invalid asset during deployment');
+    }
+  }
+  await self.skipWaiting();
+})());
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==name).map(k=>caches.delete(k)))));
-self.onfetch=e=>{if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(name).then(c=>c.match(e.request)).then(r=>r||fetch(e.request)))}
+self.onfetch = event => {
+  const req = event.request;
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
+  if (new URL(req.url).pathname.startsWith('/api/')) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(name);
+    if (req.mode === 'navigate') {
+      try { return await fetch(req); }
+      catch { return await cache.match(req, {ignoreSearch:true}) || Response.error(); }
+    }
+    return await cache.match(req) || fetch(req);
+  })());
+};
 `,
         });
       },
