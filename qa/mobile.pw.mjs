@@ -53,5 +53,5 @@ test('one-time location, open source and examples on a narrow screen', async ({
   await expect(page.getByRole('heading', { name: 'Empire State Building' })).toBeVisible();
   await page.getByRole('link', { name: /Open in ViewMeter/ }).tap();
   await page.getByRole('button', { name: /Measurements/ }).tap();
-  await expect(page.locator('.value').first()).toContainText('121.58 m');
+  await expect(page.locator('.value').first()).toContainText('121.6 m');
 });

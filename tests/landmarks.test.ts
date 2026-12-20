@@ -5,7 +5,7 @@ import { decode } from '../apps/web/storage';
 import { ruler } from '@viewmeter/core/survey';
 
 test('each example opens the same two endpoints and reading in the app', async () => {
-  expect(new Set(routes).size).toEqual(4);
+  expect(new Set(routes).size).toEqual(10);
   for (const entry of landmarks) {
     const session = await decode(mapLink(entry).split('#')[1]);
     expect(session).toEqual(entry.session);

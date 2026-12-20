@@ -1,3 +1,4 @@
+import { guides, guidePage } from './guides';
 import { deflateSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
@@ -5,7 +6,7 @@ import { landmarks } from './landmarks';
 
 const site = 'https://viewmeter.org';
 const repo = 'https://github.com/markillestoth/viewmeter';
-export const routes = ['examples/', ...landmarks.map((l) => 'examples/' + l.slug + '/')];
+export const routes = ['examples/', ...guides.map(g=>g[0]+'/'), ...landmarks.map((l) => 'examples/' + l.slug + '/')];
 export const inputs = ['index.html', ...routes.map((r) => r + 'index.html')].map((path) =>
   resolve(import.meta.dirname, path),
 );
@@ -53,7 +54,10 @@ function page(route: string) {
     <div><h2>Try it yourself</h2><p>${item.tip}</p></div></section><h2>More examples</h2>`
         : `<small>ViewMeter field guide</small><h1>${heading}</h1><p class="intro">${description}</p>`
     }
-    <div class="cards">${links}</div></main>
+    <div class="cards">${links}</div>
+    <h2>Try a measurement</h2>
+    <div class="guide-links">${guides.map(([slug,mode,title]) =>
+      `<a href="${root}${slug}/"><small>${mode}</small><strong>${title} ↗</strong></a>`).join('')}</div></main>
     <footer><a href="${root}">Measure another place →</a><a href="${repo}/blob/main/LICENSE">Open source · MIT license</a></footer></body></html>`;
 }
 export function examples(): Plugin {
@@ -63,7 +67,8 @@ export function examples(): Plugin {
       order: 'pre',
       handler(html, ctx) {
         const route = routes.find((r) => ctx.filename.endsWith('/' + r + 'index.html'));
-        return route ? page(route) : html;
+        const guide = guides.find(g => route === g[0] + '/');
+        return guide ? guidePage(guide) : route ? page(route) : html;
       },
     },
     generateBundle() {

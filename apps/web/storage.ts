@@ -30,6 +30,9 @@ const schema = z.object({
   accuracy: n.min(0.1).max(100),
   cameraHeight: n.min(0.3).max(10),
   cameras: z.record(id, camera),
+  routes: z.array(n.int().min(0).max(249)).max(250).optional(),
+  areas: z.array(n.int().min(0).max(249)).max(250).optional(),
+  names: z.array(z.string().max(60)).max(250).optional(),
   paths: z.array(z.array(loc).min(2).max(2000)).max(250),
   points: z
     .array(
@@ -55,7 +58,7 @@ const schema = z.object({
     .array(z.object({ a: n.int().nonnegative(), b: n.int().nonnegative(), height: z.boolean() }))
     .max(250),
 });
-export type Saved = Survey & { center: Location; zoom: number; active?: string };
+export type Saved = Survey & { routes?: number[]; names?: string[]; areas?: number[]; center: Location; zoom: number; active?: string };
 export async function encode(s: Saved) {
   const bytes = new Uint8Array(
     await new Response(

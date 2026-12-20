@@ -1011,3 +1011,50 @@ header form {
   color: var(--accent);
   background: var(--mint);
 }
+
+.intro-card {
+  position: fixed;
+  z-index: 3;
+  right: 18px;
+  top: calc(var(--head) + 18px);
+  width: min(328px, 100vw - 24px);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  border: var(--edge);
+  border-radius: 18px;
+  padding: 18px;
+}
+.intro-card > button { float:right; margin:-10px -10px 0 2px; }
+.intro-card strong { display:block; font-size:20px; line-height:1.2; letter-spacing:-.5px; }
+.intro-card p { color:var(--muted); margin:10px 0 14px; }
+.intro-card div, .value { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.intro-card div { justify-content:space-between; font-size:14px; }
+.intro-card a, .examples-link { color:var(--accent); font-weight:650; }
+.hint { flex-wrap:wrap; justify-content:center; max-width:min(96vw,540px); }
+.hint a { color:white; }
+.hint button:not([aria-label]) { background:#ffffff26; padding:5px 10px; }
+.value button { min-width:30px; min-height:32px; padding:0; }
+.value button:first-child { font:inherit; letter-spacing:inherit; }
+.value button:last-child { color:var(--muted); margin-left:auto; }
+.value button:last-child svg { width:16px; }
+.results strong { overflow-wrap:anywhere; margin-right:auto; }
+.dims { display:grid; grid-template-columns:auto auto; margin:8px 0; gap:4px; }
+.dims dt { color:var(--muted); }
+.dims dd { text-align:right; margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+.results details p:hover, .results details p:focus { color:var(--accent); background:var(--field); }
+body:not(.measured) header button.primary { color:var(--text); background:var(--field); }
+@media(max-width:700px) {
+  .intro-card { left:12px; top:calc(var(--head) + 70px); padding:14px; }
+  .intro-card strong { font-size:17px; }
+  .intro-card p { margin:6px 0; font-size:13px; }
+  nav button { font-size:clamp(9px,2.65vw,12px); }
+}
+@media(max-height:530px) { .intro-card { display:none; } }
+@media print {
+  body,html { height:auto; overflow:visible; background:white; color:black; }
+  body > :not(#report) { display:none !important; }
+  #report { display:block; padding:20px; }
+  #report article { break-inside:avoid; border-top:1px solid #aaa; }
+}
+.meta button { padding:0; min-width:28px; min-height:28px; }
+.byline button { min-height:26px; padding:2px 6px; font-size:12px; }

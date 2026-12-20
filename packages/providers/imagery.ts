@@ -6,6 +6,7 @@ export interface Ref extends LatLng {
   id: string;
   sequence: string;
   imageHost?: string;
+  captureDay?: string;
 }
 export interface Photo extends Ref {
   camera: Camera;
@@ -104,7 +105,7 @@ function ref(f: Item | Image): Ref {
     lat,
     id: (pnx ? 'pnx:' : 'mly:') + f.id,
     sequence: pnx ? f.collection : f.sequence,
-    ...(pnx ? { imageHost: new URL(f.assets.sd.href).host } : {}),
+    ...(pnx ? { imageHost: new URL(f.assets.sd.href).host, captureDay: f.properties.datetime?.slice(0,10) } : {}),
   };
 }
 function sphere(f: Item) {

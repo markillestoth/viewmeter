@@ -193,7 +193,7 @@ export function createMap(center: Location, zoom: number) {
     maxZoom: 22,
   });
   map.touchZoomRotate.disableRotation();
-  map.addControl(new ScaleControl({ maxWidth: 90 }), 'bottom-left');
+  map.addControl(scale, 'bottom-left');
   new ResizeObserver(() => map.resize()).observe(map.getContainer());
   return map;
 }
@@ -263,3 +263,4 @@ export function pick(map: GLMap, p: Point, snap: boolean): Location {
     }
   return { ...(hit ?? free), px };
 }
+export const scale = new ScaleControl({ maxWidth: 90 });

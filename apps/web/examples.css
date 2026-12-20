@@ -234,3 +234,7 @@ output {
     padding-top: 8px;
   }
 }
+.guide-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:16px; margin:24px 0; }
+.guide-links a { padding:20px; border:1px solid #415361; border-radius:16px; background:#18252f; }
+.guide-links strong { display:block; margin-top:6px; }
+.guide-links a:hover { border-color:#a7ed82; }

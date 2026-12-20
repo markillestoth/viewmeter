@@ -1,5 +1,6 @@
 // Only the official site loads the hosted tracker. Never pass app state to it.
 type EventName =
+  | 'area-complete' | 'no-imagery' | 'height-start' | 'height-pair'
   | 'first-measurement'
   | 'github-star-click'
   | 'copy-link'
