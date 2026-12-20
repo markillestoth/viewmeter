@@ -50,7 +50,7 @@ npm run build
 npm run preview:web
 ```
 
-Serve only **apps/web/dist** over HTTPS. For Cloudflare Pages select the repository root, production branch `main`, build command `npm run build`, output directory `apps/web/dist` and Node 24. No Functions, database or VM are required. Install from the browser menu for a standalone window. The app shell is cached offline. New tiles, searches and photos require network access. See the [Cloudflare Pages launch checklist](docs/hosting.md).
+Serve only **apps/web/dist** over HTTPS. For Cloudflare Pages select the repository root, production branch `main`, build command `npm run build`, output directory `apps/web/dist` and Node 24. The optional Pages Function at `functions/api/units.ts` serves only `/api/units`. Static deployments fall back to browser region. Install from the browser menu for a standalone window. The app shell is cached offline. New tiles, searches and photos require network access. See the [Cloudflare Pages launch checklist](docs/hosting.md).
 
 ## Contribute
 

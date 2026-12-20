@@ -4,6 +4,8 @@ Your browser performs the calculations. IndexedDB stores up to ten recent sessio
 
 **Treat links as public.** The URL fragment after `#` contains compressed session data, including coordinates, camera references, measurement names and measurements. Anyone with the link can decode it. Browsers omit the fragment from normal HTTP requests. Scripts on the page can still access it. Check screenshots and Markdown before posting.
 
+**Automatic units** use the country Cloudflare infers from the connection. The site requests only a unit from its own `/api/units` endpoint. The function returns feet for the US and meters elsewhere. It stores no country or address. VPNs can change the result. Offline or without a country signal, the browser region supplies the default. Manual selections take precedence until you choose Auto.
+
 **My location** asks your browser for a single position when you press the button. The dot and accuracy circle stay in memory and are omitted from PNGs and session data. Using this control centers the map on your position. A saved or shared map center can therefore reveal your location. Pan away before sharing. To remove the marker, use Settings or search for a place.
 
 Search text goes to Photon. The areas you view can be inferred from tile requests to OpenFreeMap, USGS or PDOK and imagery requests to Panoramax or Mapillary. These services and the host receive normal network information such as an IP address.

@@ -1058,3 +1058,12 @@ body:not(.measured) header button.primary { color:var(--text); background:var(--
 }
 .meta button { padding:0; min-width:28px; min-height:28px; }
 .byline button { min-height:26px; padding:2px 6px; font-size:12px; }
+.theme-switch select {
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  min-height: 42px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}

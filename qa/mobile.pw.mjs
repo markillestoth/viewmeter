@@ -3,6 +3,7 @@ test('measure with touch, restore the link and load the offline shell', async ({
   page,
   context,
 }) => {
+  await page.route('**/api/units', route => route.fulfill({ body: 'm' }));
   await page.goto('/');
   await expect(page).toHaveTitle(/ViewMeter/);
   await expect(page.getByRole('button', { name: 'Ruler', exact: true })).toBeVisible();
@@ -37,6 +38,7 @@ test('one-time location, open source and examples on a narrow screen', async ({
 }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 37.77935, longitude: -122.4186, accuracy: 15 });
+  await page.route('**/api/units', route => route.fulfill({ body: 'm' }));
   await page.goto('/');
   await page.getByRole('button', { name: 'My location' }).tap();
   const fix = page.getByRole('img', { name: /accuracy radius 15 m/ });

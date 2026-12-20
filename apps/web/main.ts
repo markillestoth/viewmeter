@@ -1,3 +1,4 @@
+import { browserUnit, preference, regionalUnit, type Preference } from './units';
 import { PanoramaAvailability, PreviewUnavailable } from './panoramax';
 import { deviceLocation } from './location';
 import { markdownLink } from './share';
@@ -82,14 +83,33 @@ const btn = (
   >
     ${icon(node)}${text}
   </button>`;
-let imperial = localStorage.getItem('units') === 'ft';
+let unitMode = preference(localStorage.getItem('units'));
+let automatic = browserUnit(navigator.language);
+let imperial = (unitMode === 'auto' ? automatic : unitMode) === 'ft';
 const fmt = (v:number) => measure(v,imperial);
 const areaFmt = (v:number) => measure(v,imperial,true);
-function units() {
-  imperial = !imperial;
-  localStorage.setItem('units', imperial ? 'ft' : 'm');
+function displayUnits() {
+  imperial = (unitMode === 'auto' ? automatic : unitMode) === 'ft';
   scale.setUnit(imperial ? 'imperial' : 'metric');
+  const label = dialog.querySelector('option[value="auto"]');
+  if (label) label.textContent = autoLabel();
   ui();
+}
+const autoLabel = () => automatic === 'ft' ? 'Auto · feet' : 'Auto · meters';
+async function detectUnits() {
+  automatic = await regionalUnit(automatic);
+  if (unitMode === 'auto') displayUnits();
+}
+function setUnits(mode: Preference) {
+  unitMode = mode;
+  if (mode === 'auto') {
+    localStorage.removeItem('units');
+    void detectUnits();
+  } else localStorage.setItem('units', mode);
+  displayUnits();
+}
+function units() {
+  setUnits(imperial ? 'm' : 'ft');
 }
 const entry = new URLSearchParams(location.search).get('tool');
 let welcome = !location.hash && !entry && !localStorage.getItem('introduced');
@@ -1374,7 +1394,12 @@ function settings() {
   modal(
     'Settings',
     html`<div class="theme-switch">
-        Display units <button @click=${()=>{units();settings()}}>${imperial ? 'Feet · ft²' : 'Meters · m²'} ⇄</button>
+        <label for="unit-mode">Display units</label>
+        <select id="unit-mode" @change=${(e:Event)=>setUnits(preference((e.target as HTMLSelectElement).value))}>
+          <option value="auto" ?selected=${unitMode==='auto'}>${autoLabel()}</option>
+          <option value="ft" ?selected=${unitMode==='ft'}>Imperial · ft / ft²</option>
+          <option value="m" ?selected=${unitMode==='m'}>Metric · m / m²</option>
+        </select>
       </div><div class="theme-switch">
         Appearance
         <button
@@ -1522,7 +1547,7 @@ function help() {
     html`<a href="./examples/" target="_blank" rel="noopener">Explore landmark measurements ↗</a>
       <p>
         <b>Ruler</b> · Choose two ends of a wall. Snap finds mapped corners and edges within 12
-        pixels. Drag a ruler endpoint to adjust it or choose Extend path to add a segment. Select Building for every edge. Tap a result to switch between feet and meters.
+        pixels. Drag a ruler endpoint to adjust it or choose Extend path to add a segment. Select Building for every edge. Tap a result to switch between feet and meters. Choose Auto in Settings to follow your country again.
       </p>
       <p><b>Area</b> · Select three or more corners, then Finish. Undo removes the last corner.
         Outer areas include courtyards. Tile boundaries may cut off building outlines.</p>
@@ -1663,5 +1688,6 @@ header();
 matchMedia('(max-width: 699px)').addEventListener('change', header);
 startAnalytics();
 ui();
+if (unitMode === 'auto') void detectUnits();
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
   void navigator.serviceWorker.register('./sw.js');

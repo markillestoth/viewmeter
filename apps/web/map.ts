@@ -1,3 +1,4 @@
+import { containsClick } from './dimensions';
 import { Map as GLMap, ScaleControl, Point, type StyleSpecification } from 'maplibre-gl';
 import type { Location } from '@viewmeter/core/survey';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -216,6 +217,7 @@ export function aerial(map: GLMap, on: boolean) {
   map.setPaintProperty('outline', 'line-opacity', on ? 0.72 : 1);
 }
 export function rings(map: GLMap, p: Point, r: number) {
+  const at = map.unproject(p);
   return map
     .queryRenderedFeatures(
       [
@@ -228,7 +230,8 @@ export function rings(map: GLMap, p: Point, r: number) {
       const g = f.geometry;
       return (
         g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
-      ).map((poly: number[][][]) => poly[0].map(([lng, lat]) => ({ lng, lat, snap: true })));
+      ).filter((poly: number[][][]) => r > 0 || containsClick(poly,at))
+       .map((poly: number[][][]) => poly[0].map(([lng, lat]) => ({ lng, lat, snap: true })));
     });
 }
 export function pick(map: GLMap, p: Point, snap: boolean): Location {

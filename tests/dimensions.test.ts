@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { dimensions, measure, simplePolygon } from '../apps/web/dimensions';
+import { containsClick, dimensions, measure, simplePolygon } from '../apps/web/dimensions';
 import { enuToLatLng } from '@viewmeter/core/geo';
 import { decode, encode } from '../apps/web/storage';
 import { landmarks } from '../apps/web/landmarks';
@@ -29,4 +29,13 @@ test('units and link metadata survive a round trip',async()=>{
   expect(measure(1,true,true)).toBe('10.8 ft²');
   const session = {...landmarks[0].session, paths:[[...rectangle,rectangle[0]]], areas:[0], names:['Courtyard']};
   expect(await decode(await encode(session))).toEqual(session);
+});
+
+test('only the clicked component of a multipolygon is selected, excluding holes',()=>{
+  const square = (lo:number,hi:number) =>
+    [[lo,lo],[hi,lo],[hi,hi],[lo,hi],[lo,lo]];
+  const point = {lat:2,lng:2};
+  expect(containsClick([square(0,4)],point)).toBe(true);
+  expect(containsClick([square(10,100)],point)).toBe(false);
+  expect(containsClick([square(0,4),square(1,3)],point)).toBe(false);
 });

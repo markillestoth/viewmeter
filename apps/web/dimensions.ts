@@ -65,3 +65,18 @@ export function measure(value:number, feet:boolean, square=false) {
   const num = value * (feet ? (1 / .3048) ** (square ? 2 : 1) : 1);
   return num.toFixed(Math.abs(num) < .995 ? 2 : 1) + (feet ? ' ft' : ' m') + (square ? '²' : '');
 }
+
+// A rendered MultiPolygon can contain distant buildings. Test every
+// component separately, including its interior rings, at the click.
+export function containsClick(poly: number[][][], point: Location) {
+  function inside(ring: number[][]) {
+    let hit = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [x,y] = ring[i], [u,v] = ring[j];
+      if ((y > point.lat) !== (v > point.lat) &&
+          point.lng < x + (u-x) * (point.lat-y) / (v-y)) hit = !hit;
+    }
+    return hit;
+  }
+  return poly.length > 0 && inside(poly[0]) && !poly.slice(1).some(inside);
+}

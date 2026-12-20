@@ -2,7 +2,7 @@
 
 ## Connect and verify
 
-1. In Cloudflare Pages connect the GitHub repository. Use branch `main`, repository root, `npm run build`, output `apps/web/dist`, and `NODE_VERSION=24`. Publish only that output directory. This project has no Pages Functions, dedicated origin server or paid load balancer.
+1. In Cloudflare Pages connect the GitHub repository. Use branch `main`, repository root, `npm run build`, output `apps/web/dist`, and `NODE_VERSION=24`. Publish only that output directory. The optional Pages Function at `functions/api/units.ts` serves only `/api/units`. Static deployments fall back to browser region.
 2. Check the preview before adding a domain. Leave secrets unset. The public client token setting is optional. The build reads the public GitHub star count on Cloudflare and displays it at 50 or more. A failed lookup simply hides the count.
 3. Once the domain is registered, preserve any existing DNS records and point the apex domain to Cloudflare’s assigned nameservers. Add `viewmeter.org` through the Pages [custom domains panel](https://developers.cloudflare.com/pages/configuration/custom-domains/). Add `www.viewmeter.org` there too if using a www redirect. Test HTTPS, the redirect and a shared URL with a fragment.
 4. Inspect the deployed [response headers](https://developers.cloudflare.com/pages/configuration/headers/). The static `_headers` file permits first-party geolocation and prevents other origins from embedding the application. Fingerprinted assets have a long cache lifetime. Check the service worker after a new deployment with a previously opened tab.
